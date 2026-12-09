@@ -328,6 +328,24 @@ body {
 }
 .login-foot { margin-top: 24px; text-align: center; font-size: 12px; color: var(--cb-ink-3); }
 
+/* 小屏登录页：品牌区隐藏、表单铺满。
+   必须放在 .login-brand 基础规则之后，否则 display:flex 会把隐藏覆盖掉 */
+@media (max-width: 820px) {
+  .login-page { padding: 16px; }
+  .login-card {
+    width: 100%;
+    min-height: 0;
+    border-radius: 18px;
+    box-shadow: 6px 6px 0 var(--cb-ink);
+  }
+  .login-brand { display: none; }
+  .login-form-side { width: 100%; padding: 36px 24px 30px; }
+  .login-form h1 { font-size: 26px; }
+  .login-form .sub { margin-bottom: 26px; }
+  .login-foot { margin-top: 20px; }
+  .deco-cross { display: none; }
+}
+
 /* ================= 后台布局 ================= */
 .cb-sider {
   background: #fff !important;
