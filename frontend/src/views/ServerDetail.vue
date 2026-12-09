@@ -28,6 +28,13 @@ const store = useServersStore()
 
 const serverId = Number(route.params.id)
 const server = computed(() => store.find(serverId))
+
+// 手机端文件表格只保留「名称 / 大小 / 操作」三列
+const mqMobile = window.matchMedia('(max-width: 768px)')
+const isMobile = ref(mqMobile.matches)
+function onMqChange(e: MediaQueryListEvent) { isMobile.value = e.matches }
+mqMobile.addEventListener('change', onMqChange)
+onBeforeUnmount(() => mqMobile.removeEventListener('change', onMqChange))
 const tab = ref('overview')
 
 onMounted(async () => {
@@ -98,22 +105,60 @@ const diskPercent = computed(() => {
   return m && m.diskTotal > 0 ? Math.round((m.diskUsed / m.diskTotal) * 100) : 0
 })
 
-const diskColumns: DataTableColumns<serverMetricsView['disks'][number]> = [
-  { title: '挂载点', key: 'mount', render: r => h('code', { style: 'font-weight:700' }, r.mount) },
-  { title: '文件系统', key: 'fs', render: r => h(NText, { depth: 3 }, { default: () => r.fs }) },
-  {
-    title: '用量', key: 'used', width: 240,
-    render: r => h('div', { style: 'display:flex;align-items:center;gap:10px' }, [
-      h(NProgress, {
-        type: 'line', percentage: r.percent, showIndicator: false,
-        color: r.percent > 90 ? '#e5484d' : r.percent > 70 ? '#ec5b13' : '#1a1a1a',
-        style: 'flex:1', borderRadius: '0', railStyle: 'border:2px solid #1a1a1a;background:#fff'
-      }),
-      h('span', { style: 'font-size:12px;font-weight:700;width:38px' }, `${r.percent}%`)
-    ])
-  },
-  { title: '已用 / 总量', key: 'size', align: 'right', render: r => `${fmtBytes(r.used)} / ${fmtBytes(r.total)}` }
-]
+const diskColumns = computed<DataTableColumns<serverMetricsView['disks'][number]>>(() => {
+  if (isMobile.value) {
+    // 手机端：挂载点+文件系统叠一行，用量与容量分两列
+    return [
+      {
+        title: '挂载点', key: 'mount',
+        render: r => h('div', { style: 'display:flex;flex-direction:column;gap:1px;min-width:0' }, [
+          h('code', {
+            title: r.mount,
+            style: 'font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'
+          }, r.mount),
+          h('span', {
+            title: r.fs,
+            style: 'font-size:10.5px;color:#8a90a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'
+          }, r.fs)
+        ])
+      },
+      {
+        title: '用量', key: 'used', width: 128,
+        render: r => h('div', { style: 'display:flex;align-items:center;gap:6px' }, [
+          h(NProgress, {
+            type: 'line', percentage: r.percent, showIndicator: false,
+            color: r.percent > 90 ? '#e5484d' : r.percent > 70 ? '#ec5b13' : '#1a1a1a',
+            style: 'flex:1', borderRadius: '0', railStyle: 'border:2px solid #1a1a1a;background:#fff'
+          }),
+          h('span', { style: 'font-size:11px;font-weight:700;width:32px;flex:none' }, `${r.percent}%`)
+        ])
+      },
+      {
+        title: '已用/总量', key: 'size', width: 92, align: 'right',
+        render: r => h('div', { style: 'font-size:10.5px;line-height:1.35;white-space:nowrap' }, [
+          h('div', { style: 'font-weight:700' }, fmtBytes(r.used)),
+          h('div', { style: 'color:#8a90a6' }, `共 ${fmtBytes(r.total)}`)
+        ])
+      }
+    ]
+  }
+  return [
+    { title: '挂载点', key: 'mount', render: r => h('code', { style: 'font-weight:700' }, r.mount) },
+    { title: '文件系统', key: 'fs', render: r => h(NText, { depth: 3 }, { default: () => r.fs }) },
+    {
+      title: '用量', key: 'used', width: 240,
+      render: r => h('div', { style: 'display:flex;align-items:center;gap:10px' }, [
+        h(NProgress, {
+          type: 'line', percentage: r.percent, showIndicator: false,
+          color: r.percent > 90 ? '#e5484d' : r.percent > 70 ? '#ec5b13' : '#1a1a1a',
+          style: 'flex:1', borderRadius: '0', railStyle: 'border:2px solid #1a1a1a;background:#fff'
+        }),
+        h('span', { style: 'font-size:12px;font-weight:700;width:38px' }, `${r.percent}%`)
+      ])
+    },
+    { title: '已用 / 总量', key: 'size', align: 'right', render: r => `${fmtBytes(r.used)} / ${fmtBytes(r.total)}` }
+  ]
+})
 
 // ============ 文件：SFTP ============
 const cwd = ref('/')
@@ -254,24 +299,28 @@ function removeEntry(e: sftpEntryView) {
   })
 }
 
-const fileColumns: DataTableColumns<sftpEntryView> = [
-  {
+const fileColumns = computed<DataTableColumns<sftpEntryView>>(() => {
+  const name: DataTableColumns<sftpEntryView>[number] = {
     title: '名称', key: 'name',
     render: e => h('div', {
-      style: 'display:flex;align-items:center;gap:8px;font-weight:' + (e.isDir ? '700' : '500') +
+      style: 'display:flex;align-items:center;gap:8px;min-width:0;font-weight:' + (e.isDir ? '700' : '500') +
         (e.isDir ? ';cursor:pointer' : ''),
       onClick: () => onEntryClick(e)
     }, [
       h(NIcon, { size: 17, color: e.isDir ? '#ec5b13' : '#8a90a6' },
         { default: () => h(e.isDir ? FolderOutline : DocumentOutline) }),
-      h('span', e.name)
+      h('span', {
+        title: e.name,
+        style: 'min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'
+      }, e.name)
     ])
-  },
-  { title: '大小', key: 'size', width: 110, align: 'right', render: e => e.isDir ? '—' : fmtBytes(e.size) },
-  { title: '权限', key: 'mode', width: 110, render: e => h('code', { style: 'font-size:11px' }, e.mode) },
-  { title: '修改时间', key: 'modTime', width: 170, render: e => h(NText, { depth: 3 }, { default: () => fmtTime(e.modTime) }) },
-  {
-    title: '', key: 'ops', width: 120, align: 'right',
+  }
+  const size: DataTableColumns<sftpEntryView>[number] = {
+    title: '大小', key: 'size', width: isMobile.value ? 74 : 110, align: 'right',
+    render: e => e.isDir ? '—' : fmtBytes(e.size)
+  }
+  const ops: DataTableColumns<sftpEntryView>[number] = {
+    title: '', key: 'ops', width: isMobile.value ? 96 : 120, align: 'right',
     render: e => h('div', { style: 'display:flex;gap:2px;justify-content:flex-end' }, [
       !e.isDir ? h(NButton, { size: 'tiny', quaternary: true, onClick: () => download(e) },
         { icon: () => h(NIcon, { component: DownloadOutline }) }) : null,
@@ -281,7 +330,16 @@ const fileColumns: DataTableColumns<sftpEntryView> = [
         { icon: () => h(NIcon, { component: TrashOutline }) })
     ])
   }
-]
+  const mode: DataTableColumns<sftpEntryView>[number] = {
+    title: '权限', key: 'mode', width: 110,
+    render: e => h('code', { style: 'font-size:11px' }, e.mode)
+  }
+  const modTime: DataTableColumns<sftpEntryView>[number] = {
+    title: '修改时间', key: 'modTime', width: 170,
+    render: e => h(NText, { depth: 3 }, { default: () => fmtTime(e.modTime) })
+  }
+  return isMobile.value ? [name, size, ops] : [name, size, mode, modTime, ops]
+})
 
 // ============ 终端：xterm + websocket ============
 const termEl = ref<HTMLElement | null>(null)
@@ -444,7 +502,7 @@ onBeforeUnmount(() => {
               </n-button>
             </div>
 
-            <div v-if="metrics && metrics.disks.length > 1" class="panel" style="margin-top:16px;overflow:hidden">
+            <div v-if="metrics && metrics.disks.length > 1" class="panel disk-wrap" style="margin-top:16px;overflow:hidden">
               <n-data-table :columns="diskColumns" :data="metrics.disks" size="small" :bordered="false" :single-line="false" />
             </div>
           </n-spin>
@@ -452,7 +510,7 @@ onBeforeUnmount(() => {
       </n-tab-pane>
 
       <n-tab-pane name="files" tab="文件">
-        <div class="panel" style="padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <div class="panel files-bar" style="padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <n-icon :size="17" color="#ec5b13"><FolderOpenOutline /></n-icon>
           <template v-for="(c, i) in crumbs" :key="c.path">
             <span v-if="i > 0" style="color:#b6bccd">/</span>
@@ -466,7 +524,7 @@ onBeforeUnmount(() => {
           </n-button>
           <input ref="fileInput" type="file" multiple style="display:none" @change="doUpload" />
         </div>
-        <div class="panel" style="overflow:hidden">
+        <div class="panel files-wrap" style="overflow:hidden">
           <n-data-table :columns="fileColumns" :data="entries" :loading="filesLoading"
             size="small" :bordered="false" :single-line="false" />
         </div>
@@ -534,4 +592,34 @@ onBeforeUnmount(() => {
 .term-dot.connecting { background: #fef08a; }
 .term-dot.error, .term-dot.closed { background: #e5484d; }
 .term-box { height: 480px; background: #14141c; padding: 8px; }
+
+/* 移动端：去掉文件表格的内层卡片，直接铺在页面上；路径栏收紧 */
+@media (max-width: 768px) {
+  .files-bar { padding: 10px 12px !important; gap: 6px !important; margin-bottom: 10px !important; }
+  .files-wrap {
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .files-wrap :deep(.n-data-table) { background: transparent; }
+  .files-wrap :deep(.n-data-table-td) { white-space: nowrap; }
+  .files-wrap :deep(.n-data-table-th) { font-size: 11px; }
+
+  /* 磁盘挂载表：去掉内层卡片，铺在页面上 */
+  .disk-wrap {
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin-top: 10px !important;
+    overflow: visible !important;
+  }
+  .disk-wrap :deep(.n-data-table) { background: transparent; }
+  .disk-wrap :deep(.n-data-table-td) { white-space: nowrap; padding-top: 6px !important; padding-bottom: 6px !important; }
+  .disk-wrap :deep(.n-data-table-th) { font-size: 11px; }
+}
 </style>

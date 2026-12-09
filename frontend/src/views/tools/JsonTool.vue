@@ -132,4 +132,17 @@ async function copyOut() {
 .err-title { font-weight: 900; margin-bottom: 6px; }
 .err-msg { font-family: Consolas, monospace; font-size: 12px; }
 @media (max-width: 900px) { .split-pane { grid-template-columns: 1fr; height: auto; } .pane-editor, .pane-view { min-height: 300px; } }
+
+/* 移动端：工具按钮排成两行（格式化/压缩/示例 + 复制/下载/清空） */
+@media (max-width: 768px) {
+  .tool-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .tool-bar .bar-label { grid-column: 1 / -1; }
+  .tool-bar > div[style] { display: none; }
+  .tool-bar .n-button { width: 100%; }
+}
 </style>

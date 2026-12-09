@@ -366,7 +366,7 @@ function fen2yuan(fen: number): string { return (fen / 100).toFixed(2) }
     </div>
 
     <!-- 收银台弹窗（fast-pay 同款） -->
-    <n-modal :show="payModal" preset="card" style="width:340px" :mask-closable="false" @close="closePayModal" @update:show="v => { if (!v) closePayModal() }">
+    <n-modal :show="payModal" preset="card" style="width:min(340px, 92vw)" :mask-closable="false" @close="closePayModal" @update:show="v => { if (!v) closePayModal() }">
       <div class="cash-modal" v-if="payOrder">
         <div class="cm-subject">测试支付</div>
         <div class="cm-amount">¥{{ fen2yuan(payOrder.money) }}</div>
@@ -440,4 +440,17 @@ function fen2yuan(fen: number): string { return (fen / 100).toFixed(2) }
 .proxy-title { font-size:13px; font-weight:900; margin-bottom:8px; }
 .proxy-on { color:#18a058; font-size:12px; margin-left:6px; }
 .proxy-grid { display:grid; grid-template-columns:1.4fr .7fr; gap:8px; }
+
+/* 移动端：单列堆叠，操作按钮整宽，代理 host/port 并排、其余整行 */
+@media (max-width: 768px) {
+  .cred-panel { grid-template-columns: 1fr; }
+  .cred-right { padding: 14px; }
+  .bal-num { font-size: 22px; }
+  .cfg-grid { grid-template-columns: 1fr; }
+  .cfg-grid .panel > .n-button { width: 100%; }
+  .proxy-grid { grid-template-columns: 1fr 1fr; }
+  .proxy-grid > .n-input:nth-child(3),
+  .proxy-grid > .n-input:nth-child(4) { grid-column: 1 / -1; }
+  .up-row { flex-wrap: wrap; }
+}
 </style>

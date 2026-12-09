@@ -2,13 +2,14 @@
 import { onActivated, onMounted, ref } from 'vue'
 import {
   NButton, NIcon, NInput, NEmpty, NModal, NForm, NFormItem, NTag, NSwitch,
-  NPopconfirm, useMessage
+  useMessage
 } from 'naive-ui'
 import {
   AppsOutline, AddOutline, TrashOutline, CopyOutline, CreateOutline
 } from '@vicons/ionicons5'
 import { client } from '../lib/api'
 import { copyText } from '../lib/kit'
+import ConfirmPop from '../components/ConfirmPop.vue'
 import type licenseAppView from '../api/licenseAppView'
 
 const message = useMessage()
@@ -91,12 +92,14 @@ function fmtTime(ts: number): string {
         <div class="app-ic"><n-icon :size="18"><AppsOutline /></n-icon></div>
         <div class="app-meta">
           <div class="app-name">
-            {{ a.name }}
+            <span class="name-text" :title="a.name">{{ a.name }}</span>
             <n-tag v-if="!a.enabled" size="tiny" type="error" :bordered="false">已停用</n-tag>
             <span class="app-count">{{ a.cardCount }} 卡密</span>
           </div>
           <div class="app-ids">
-            <span class="mono id-chip" @click="copy(a.appid, 'appid ')">appid: {{ a.appid }}</span>
+            <span class="mono id-chip" @click="copy(a.appid, 'appid ')">
+              <span class="id-label">appid</span><span class="id-val">{{ a.appid }}</span>
+            </span>
           </div>
         </div>
         <div class="app-right">
@@ -104,12 +107,14 @@ function fmtTime(ts: number): string {
           <n-button size="small" quaternary @click="openEdit(a)">
             <template #icon><n-icon><CreateOutline /></n-icon></template>
           </n-button>
-          <n-popconfirm @positive-click="removeApp(a)">
+          <ConfirmPop
+            :text="'删除项目「' + a.name + '」？其下卡密一并删除'"
+            title="删除项目" positive-text="删除" @confirm="removeApp(a)"
+          >
             <template #trigger>
               <n-button size="small" quaternary><template #icon><n-icon><TrashOutline /></n-icon></template></n-button>
             </template>
-            删除项目「{{ a.name }}」？其下卡密一并删除
-          </n-popconfirm>
+          </ConfirmPop>
         </div>
       </div>
     </div>
@@ -159,9 +164,12 @@ function fmtTime(ts: number): string {
 }
 .app-ids { display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
 .id-chip {
+  display: inline-flex; align-items: baseline; gap: 4px;
   font-size: 11px; color: var(--cb-ink-3); cursor: pointer;
   background: var(--cb-cream, #f7f4ec); border-radius: 6px; padding: 1px 7px;
 }
+.id-label::after { content: ':'; }
+.id-val { white-space: nowrap; }
 .id-chip:hover { color: var(--cb-primary, #ec5b13); }
 .app-right { display: flex; align-items: center; gap: 4px; flex: none; }
 .mono { font-family: Consolas, monospace; }
@@ -171,4 +179,41 @@ function fmtTime(ts: number): string {
   padding: 12px 14px; background: var(--cb-cream-2, #f1eee8); font-size: 13px;
 }
 .usage-line { margin: 8px 0 4px; font-size: 13px; }
+
+/* 移动端：项目名占第一行，appid 块独占第二行整宽；appid 值单独一行且不折行 */
+@media (max-width: 768px) {
+  .app-row {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "ic   name  name"
+      "ic   ids   right";
+    align-items: center;
+    gap: 8px 10px;
+    padding: 10px 12px;
+  }
+  .app-meta { display: contents; }
+  /* 图标纵向跨越两行并居中 */
+  .app-ic { grid-area: ic; align-self: center; }
+  .app-name { grid-area: name; min-width: 0; }
+  .app-right { grid-area: right; justify-self: end; }
+  .app-ids { grid-area: ids; margin-top: 0; }
+  .id-chip {
+    flex-direction: column; align-items: flex-start; gap: 0;
+    padding: 4px 8px; max-width: 100%;
+  }
+  .id-val {
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+    color: var(--cb-ink); font-weight: 700;
+  }
+
+  /* 标题与「添加项目」同一行，说明文案折到下一行 */
+  .panel-title .hint { order: 3; flex-basis: 100%; }
+
+  /* 项目名单行截断，卡密数量标签固定在右侧 */
+  .app-name { min-width: 0; flex-wrap: nowrap; }
+  .name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .app-name .n-tag { flex: none; }
+  .app-count { margin-left: auto; white-space: nowrap; flex: none; }
+}
 </style>

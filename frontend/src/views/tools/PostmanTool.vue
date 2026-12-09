@@ -144,13 +144,13 @@ function loadExample() {
   <div class="pm-page">
     <div class="pm-main">
       <div class="panel">
-        <div style="display:flex;gap:10px">
-          <n-select v-model:value="method" :options="methodOptions" style="width:120px" />
-          <n-input v-model:value="url" placeholder="https://api.example.com/path" style="flex:1" @keyup.enter="send" />
-          <n-button type="primary" :loading="sending" @click="send">
+        <div class="pm-request-bar">
+          <n-select v-model:value="method" class="pm-method" :options="methodOptions" />
+          <n-input v-model:value="url" class="pm-url" placeholder="https://api.example.com/path" @keyup.enter="send" />
+          <n-button class="pm-send" type="primary" :loading="sending" @click="send">
             <template #icon><n-icon><SendOutline /></n-icon></template>发送
           </n-button>
-          <n-button @click="loadExample">
+          <n-button class="pm-example" @click="loadExample">
             <template #icon><n-icon><FlashOutline /></n-icon></template>示例
           </n-button>
         </div>
@@ -166,8 +166,8 @@ function loadExample() {
 
         <div v-if="tab === 'params'" class="kv-edit">
           <div v-for="(p, i) in params" :key="i" class="kv-line">
-            <n-input v-model:value="p.k" placeholder="key" size="small" style="width:220px" />
-            <n-input v-model:value="p.v" placeholder="value" size="small" style="flex:1" />
+            <n-input v-model:value="p.k" class="kv-key" placeholder="key" size="small" />
+            <n-input v-model:value="p.v" class="kv-val" placeholder="value" size="small" />
             <n-button size="small" quaternary @click="delRow(params, i)"><template #icon><n-icon><TrashOutline /></n-icon></template></n-button>
           </div>
           <n-button size="small" @click="addRow(params)"><template #icon><n-icon><AddOutline /></n-icon></template>加一行</n-button>
@@ -176,8 +176,8 @@ function loadExample() {
 
         <div v-else-if="tab === 'headers'" class="kv-edit">
           <div v-for="(h, i) in headers" :key="i" class="kv-line">
-            <n-input v-model:value="h.k" placeholder="Header" size="small" style="width:220px" />
-            <n-input v-model:value="h.v" placeholder="Value" size="small" style="flex:1" />
+            <n-input v-model:value="h.k" class="kv-key" placeholder="Header" size="small" />
+            <n-input v-model:value="h.v" class="kv-val" placeholder="Value" size="small" />
             <n-button size="small" quaternary @click="delRow(headers, i)"><template #icon><n-icon><TrashOutline /></n-icon></template></n-button>
           </div>
           <n-button size="small" @click="addRow(headers)"><template #icon><n-icon><AddOutline /></n-icon></template>加一行</n-button>
@@ -230,7 +230,13 @@ function loadExample() {
 
 <style scoped>
 .pm-page { display: grid; grid-template-columns: 1fr 300px; gap: 14px; align-items: start; }
+.pm-request-bar { display: flex; gap: 10px; }
+.pm-request-bar > .pm-method { width: 120px; flex: none; }
+.pm-request-bar > .pm-url { flex: 1; min-width: 0; }
+
 @media (max-width: 1000px) { .pm-page { grid-template-columns: 1fr; } }
+
+
 .pm-main { display: flex; flex-direction: column; gap: 14px; }
 .pm-tabs { display: flex; gap: 8px; margin: 14px 0 10px; }
 .pm-tab {
@@ -241,6 +247,8 @@ function loadExample() {
 .pm-tab.on { background: var(--cb-yellow); }
 .kv-edit { display: flex; flex-direction: column; gap: 8px; }
 .kv-line { display: flex; gap: 8px; align-items: center; }
+.kv-key { width: 220px; flex: none; }
+.kv-val { flex: 1; min-width: 0; }
 .url-preview { font-size: 12px; color: var(--cb-ink-3); font-weight: 600; margin-top: 4px; }
 .mono { font-family: Consolas, monospace; word-break: break-all; }
 .resp-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -271,4 +279,17 @@ function loadExample() {
 .hist-method { font-size: 11px; font-weight: 900; min-width: 48px; color: var(--cb-primary); }
 .hist-url { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hist-empty { color: var(--cb-ink-3); font-size: 12px; font-weight: 600; text-align: center; padding: 24px 0; }
+/* 移动端：第一行 方法/发送/示例，URL 输入框独占第二行 */
+@media (max-width: 768px) {
+  .pm-request-bar { flex-wrap: wrap; gap: 8px; }
+  .pm-request-bar > .pm-method { width: 110px; }
+  .pm-request-bar > .pm-send,
+  .pm-request-bar > .pm-example { flex: 1; }
+  .pm-request-bar > .pm-url { flex-basis: 100%; order: 10; }
+  /* key / value 等宽 */
+  .kv-key { width: auto; flex: 1 1 0; min-width: 0; }
+  .kv-val { flex: 1 1 0; }
+  /* Params / Headers / Body 三个页签等宽 */
+  .pm-tabs .pm-tab { flex: 1 1 0; justify-content: center; padding: 4px 6px; }
+}
 </style>

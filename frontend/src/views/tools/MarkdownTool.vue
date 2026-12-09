@@ -49,8 +49,9 @@ function downloadHtml() {
       <n-button size="small" :type="mode === 'split' ? 'primary' : 'default'" @click="mode = 'split'">分屏</n-button>
       <n-button size="small" :type="mode === 'preview' ? 'primary' : 'default'" @click="mode = 'preview'">预览</n-button>
       <div style="flex:1"></div>
-      <n-button size="small" @click="copyHtml">
-        <template #icon><n-icon><CopyOutline /></n-icon></template>复制 HTML
+      <n-button size="small" title="复制 HTML" @click="copyHtml">
+        <template #icon><n-icon><CopyOutline /></n-icon></template>
+        <span class="lbl-full">复制 HTML</span><span class="lbl-short">复制</span>
       </n-button>
       <n-button size="small" @click="downloadText('document.md', input)">
         <template #icon><n-icon><DownloadOutline /></n-icon></template>.md
@@ -77,6 +78,7 @@ function downloadHtml() {
   padding: 10px 14px; margin-bottom: 14px;
 }
 .bar-label { font-weight: 800; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.lbl-short { display: none; }
 .split-pane {
   display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
   height: calc(100vh - 210px); min-height: 420px;
@@ -121,4 +123,19 @@ function downloadHtml() {
 .md-view :deep(ul), .md-view :deep(ol) { line-height: 1.9; }
 .md-view :deep(hr) { border: none; border-top: 3px solid var(--cb-ink); margin: 20px 0; }
 @media (max-width: 900px) { .split-pane { grid-template-columns: 1fr; height: auto; } .pane-editor, .pane-view { min-height: 320px; } }
+
+/* 移动端：工具按钮排成两行（编辑/分屏/预览 + 复制 HTML/.md/.html） */
+@media (max-width: 768px) {
+  .tool-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .tool-bar .bar-label { grid-column: 1 / -1; }
+  .tool-bar > div[style] { display: none; }
+  .tool-bar .n-button { width: 100%; }
+  .tool-bar .lbl-full { display: none; }
+  .tool-bar .lbl-short { display: inline; }
+}
 </style>

@@ -151,10 +151,10 @@ async function copy(v: string | number) {
     <div class="grid2">
       <div class="panel">
         <div class="panel-title">时间戳 → 日期 <span class="hint">输入数字自动识别单位</span></div>
-        <div style="display:flex;gap:10px;margin-bottom:12px">
-          <n-input v-model:value="tsInput" placeholder="例如 1727587200 或 1727587200000" style="flex:1" clearable />
-          <n-select v-model:value="tsUnit" :options="unitOptions" style="width:130px" />
-          <n-select v-model:value="tz" :options="tzOptions" style="width:150px" />
+        <div class="ts-input-row">
+          <n-input v-model:value="tsInput" class="ts-input" placeholder="例如 1727587200 或 1727587200000" clearable />
+          <n-select v-model:value="tsUnit" class="ts-unit" :options="unitOptions" />
+          <n-select v-model:value="tz" class="ts-tz" :options="tzOptions" />
         </div>
         <div v-if="tsResult && 'error' in tsResult" class="ts-error">{{ tsResult.error }}</div>
         <div v-else-if="tsResult" class="kv-table">
@@ -213,6 +213,10 @@ async function copy(v: string | number) {
 .now-item:hover { transform: translate(-1px, -1px); }
 .now-item .k { font-size: 11px; font-weight: 700; color: var(--cb-ink-2); }
 .now-item .v { font-weight: 900; font-size: 15px; font-variant-numeric: tabular-nums; }
+.ts-input-row { display: flex; gap: 10px; margin-bottom: 12px; }
+.ts-input-row > .ts-input { flex: 1; min-width: 0; }
+.ts-input-row > .ts-unit { width: 130px; flex: none; }
+.ts-input-row > .ts-tz { width: 150px; flex: none; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
 .kv-table { display: flex; flex-direction: column; gap: 8px; }
@@ -229,4 +233,14 @@ async function copy(v: string | number) {
 .batch-out { display: flex; flex-direction: column; gap: 8px; overflow: auto; max-height: 240px; }
 .batch-empty { color: var(--cb-ink-3); font-weight: 600; text-align: center; padding: 40px 0; }
 @media (max-width: 900px) { .batch-grid { grid-template-columns: 1fr; } }
+
+/* 移动端：当前时间每项一行，时间戳→日期输入控件每项一行 */
+@media (max-width: 768px) {
+  .now-panel { flex-direction: column; align-items: stretch; gap: 8px; }
+  .now-left { margin-bottom: 2px; }
+  .now-item { width: 100%; }
+  .ts-input-row { flex-direction: column; }
+  .ts-input-row > .ts-unit { width: 100%; }
+  .ts-input-row > .ts-tz { width: 100%; }
+}
 </style>

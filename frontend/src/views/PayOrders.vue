@@ -207,4 +207,37 @@ async function copyNo(o: payOrderView) {
 .st-chip.off { background: var(--cb-cream-2, #f1eee8); color: var(--cb-ink-3); }
 .c-time { font-size: 12px; color: var(--cb-ink-3); font-family: Consolas, monospace; }
 .pager { display: flex; justify-content: flex-end; margin-top: 12px; }
+
+/* 移动端：统计 2×2、筛选换行收纳、订单行改三行紧凑卡片，避免无谓折行 */
+@media (max-width: 768px) {
+  .stat-strip { grid-template-columns: repeat(2, 1fr); }
+  .stat-lb { white-space: nowrap; }
+
+  /* 搜索框与状态下拉同一行，下拉靠右；总数挪到下一行右侧 */
+  .filters { flex-wrap: wrap; }
+  .filters > .n-input { flex: 1 1 0; width: auto !important; min-width: 0; }
+  .filters > .n-select { width: 108px !important; flex: none; }
+  .filters .hint { flex: 1 1 100%; margin-left: 0; text-align: right; white-space: nowrap; }
+
+  .ot-head { display: none; }
+  .ot-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "no    no    st"
+      "name  ch    money"
+      "ctime ctime ptime";
+    height: auto;
+    padding: 10px 12px;
+    gap: 6px 10px;
+    font-size: 12.5px;
+  }
+  .c-no { grid-area: no; white-space: nowrap; text-overflow: ellipsis; }
+  .c-name { grid-area: name; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c-money { grid-area: money; justify-self: end; }
+  .c-ch { grid-area: ch; }
+  .c-st { grid-area: st; justify-self: end; }
+  .c-time { font-size: 11px; white-space: nowrap; }
+  .ot-row .c-time:nth-child(6) { grid-area: ctime; }
+  .ot-row .c-time:nth-child(7) { grid-area: ptime; justify-self: end; }
+}
 </style>

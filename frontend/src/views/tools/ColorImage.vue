@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { NButton, NIcon, useMessage } from 'naive-ui'
 import { CloudUploadOutline, ImageOutline, CopyOutline } from '@vicons/ionicons5'
 import { copyText } from '../../lib/kit'
@@ -26,10 +26,13 @@ function onFile(e: Event) {
   if (!f) return
   const url = URL.createObjectURL(f)
   const img = new Image()
-  img.onload = () => {
+  img.onload = async () => {
     URL.revokeObjectURL(url)
+    // canvas 在 v-if="hasImage" 里，先切换再等 DOM 渲染，否则拿不到 ref
+    hasImage.value = true
+    await nextTick()
     const canvas = canvasEl.value
-    if (!canvas) return
+    if (!canvas) { hasImage.value = false; return }
     const maxW = 640
     const scale = Math.min(1, maxW / img.width)
     canvas.width = Math.round(img.width * scale)
@@ -37,7 +40,6 @@ function onFile(e: Event) {
     const ctx = canvas.getContext('2d', { willReadFrequently: true })
     if (!ctx) return
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-    hasImage.value = true
     extractPalette(ctx, canvas.width, canvas.height)
   }
   img.src = url
