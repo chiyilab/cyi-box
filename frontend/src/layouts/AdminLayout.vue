@@ -233,7 +233,7 @@ async function copyQqGroup() {
 <style scoped>
 .qq-ad {
   display: flex; align-items: center; gap: 10px; width: 100%;
-  padding: 9px 11px; margin-bottom: 8px; border-radius: 10px; cursor: pointer;
+  padding: 9px 11px; border-radius: 10px; cursor: pointer;
   border: 1px solid #bae6fd;
   background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
   font-family: inherit; text-align: left;
