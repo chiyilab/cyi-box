@@ -150,12 +150,20 @@ func TablesAndColumns(d *sql.DB, engine, database string) ([]Table, []Column, er
 		return sqliteSchema(d)
 	}
 	var tq, cq string
+	// MySQL 的 introspection 需要按库名过滤：显式给了库名就作为参数绑定，
+	// 没给（用连接默认库）则退回 DATABASE()，绝不能把裸 ? 丢给服务端
+	args := []any{}
 	if engine == "mysql" {
+		schema := "DATABASE()"
+		if database != "" {
+			schema = "?"
+			args = append(args, database)
+		}
 		tq = `SELECT table_name, table_type FROM information_schema.tables
-		      WHERE table_schema = ? ORDER BY table_name`
+		      WHERE table_schema = ` + schema + ` ORDER BY table_name`
 		cq = `SELECT table_name, column_name, column_type,
 		             (column_key = 'PRI') AS pk FROM information_schema.columns
-		      WHERE table_schema = ? ORDER BY table_name, ordinal_position`
+		      WHERE table_schema = ` + schema + ` ORDER BY table_name, ordinal_position`
 	} else { // postgres：只取 public 及其余非系统 schema 的用户表
 		tq = `SELECT table_name, table_type FROM information_schema.tables
 		      WHERE table_schema NOT IN ('pg_catalog','information_schema')
@@ -177,7 +185,7 @@ func TablesAndColumns(d *sql.DB, engine, database string) ([]Table, []Column, er
 		      ORDER BY c.table_name, c.ordinal_position`
 	}
 	tables := []Table{}
-	rows, err := d.Query(tq)
+	rows, err := d.Query(tq, args...)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -197,7 +205,7 @@ func TablesAndColumns(d *sql.DB, engine, database string) ([]Table, []Column, er
 	rows.Close()
 
 	cols := []Column{}
-	rows2, err := d.Query(cq)
+	rows2, err := d.Query(cq, args...)
 	if err != nil {
 		return tables, cols, nil // 列拿不到不致命：补全降级
 	}

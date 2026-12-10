@@ -258,7 +258,8 @@ async function pick(c: string) {
 }
 .preset:hover { transform: translateY(-3px) scale(1.03); }
 @media (max-width: 800px) {
-  .picker-panel { flex-direction: column; }
+  /* 纵向排列后要拉伸子项，否则右侧取色面板缩成内容宽，右边留白 */
+  .picker-panel { flex-direction: column; align-items: stretch; }
   .shade-row { grid-template-columns: repeat(5, 1fr); }
   .preset-grid { grid-template-columns: repeat(4, 1fr); }
 }

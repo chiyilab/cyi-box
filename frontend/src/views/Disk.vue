@@ -244,4 +244,30 @@ async function doShare() {
 }
 .fm-label { font-size: 12px; font-weight: 800; color: var(--cb-ink-2); margin-bottom: 6px; }
 .new-link { border-top: 2px dashed var(--cb-ink); padding-top: 12px; }
+
+/* 移动端：文件名第一行，大小/时间第二行，操作按钮第三行（整宽） */
+@media (max-width: 768px) {
+  .disk-panel { height: auto; min-height: 0; }
+  .file-row {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    grid-template-areas:
+      "ic meta"
+      "acts acts";
+    align-items: center;
+    gap: 8px 10px;
+    padding: 10px 12px;
+  }
+  .file-ic { grid-area: ic; }
+  .file-meta { grid-area: meta; }
+  .file-acts {
+    grid-area: acts;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1.5px dashed rgba(26, 26, 26, 0.15);
+  }
+  .file-acts .n-button { width: 100%; }
+}
 </style>

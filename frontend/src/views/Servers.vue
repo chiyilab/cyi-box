@@ -201,6 +201,10 @@ function remove(s: serverView, ev: Event) {
   transition: opacity 0.15s ease;
 }
 .tool-card:hover .sv-actions { opacity: 1; }
+/* 触屏/手机没有 hover，编辑与删除按钮常显，避免无法操作 */
+@media (max-width: 768px), (hover: none) {
+  .sv-actions { opacity: 1; }
+}
 .sv-badges {
   margin-top: 8px;
   display: flex;

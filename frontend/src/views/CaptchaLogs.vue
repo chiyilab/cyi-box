@@ -61,4 +61,34 @@ function fmtTime(ts: number): string {
 .log-sk { color: var(--cb-ink-2, #555); flex: none; }
 .log-ip { color: var(--cb-ink-3); flex: none; }
 .log-msg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 移动端：一条流水一张卡片，时间+事件+结果 / 密钥+IP / 说明 */
+@media (max-width: 768px) {
+  .log-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "time ev  ok"
+      "sk   sk  ip"
+      "msg  msg msg";
+    align-items: center;
+    gap: 5px 8px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+  }
+  .log-row > :nth-child(1) { grid-area: time; }
+  .log-row > :nth-child(2) { grid-area: ev; justify-self: end; }
+  .log-row > :nth-child(3) { grid-area: ok; }
+  .log-row > :nth-child(4) {
+    grid-area: sk; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .log-row > :nth-child(5) { grid-area: ip; }
+  .log-row > :nth-child(6) {
+    grid-area: msg; white-space: normal; word-break: break-all;
+  }
+  .log-row > :nth-child(6):not(:empty) {
+    border-top: 1px dashed rgba(26, 26, 26, 0.15);
+    padding-top: 5px;
+  }
+}
 </style>

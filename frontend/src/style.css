@@ -328,6 +328,24 @@ body {
 }
 .login-foot { margin-top: 24px; text-align: center; font-size: 12px; color: var(--cb-ink-3); }
 
+/* 小屏登录页：品牌区隐藏、表单铺满。
+   必须放在 .login-brand 基础规则之后，否则 display:flex 会把隐藏覆盖掉 */
+@media (max-width: 820px) {
+  .login-page { padding: 16px; }
+  .login-card {
+    width: 100%;
+    min-height: 0;
+    border-radius: 18px;
+    box-shadow: 6px 6px 0 var(--cb-ink);
+  }
+  .login-brand { display: none; }
+  .login-form-side { width: 100%; padding: 36px 24px 30px; }
+  .login-form h1 { font-size: 26px; }
+  .login-form .sub { margin-bottom: 26px; }
+  .login-foot { margin-top: 20px; }
+  .deco-cross { display: none; }
+}
+
 /* ================= 后台布局 ================= */
 .cb-sider {
   background: #fff !important;
@@ -637,4 +655,60 @@ body {
   font-weight: 800;
   letter-spacing: 1.5px;
   color: var(--cb-ink);
+}
+
+/* ================= 移动端布局（≤768px） ================= */
+/* 顶部条：汉堡按钮唤出抽屉，替代固定侧栏 */
+.cb-mobile-bar {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  background: #fff;
+  border-bottom: var(--cb-border);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.cb-mobile-bar .bar-title {
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--cb-ink);
+  letter-spacing: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 抽屉：去掉 Naive 默认内边距，让 SiderNav 撑满整高 */
+.cb-nav-drawer { max-width: 82vw; }
+.cb-nav-drawer .n-drawer-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.cb-nav-drawer .n-drawer-body-content-wrapper {
+  padding: 0 !important;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+@media (max-width: 768px) {
+  .cb-tabs { padding: 8px 12px 0; }
+  .cb-tab { padding: 4px 8px 4px 11px; font-size: 12px; }
+  .cb-content { padding: 16px 12px; }
+  .page-title { font-size: 16px; }
+}
+
+/* 小屏弹层二次确认：限制宽度并允许文字换行，长名称也不会飘出屏幕 */
+@media (max-width: 768px) {
+  .n-popover.n-popconfirm { max-width: calc(100vw - 24px); }
+  .n-popconfirm__body { min-width: 0; flex-wrap: wrap; }
+  .n-popconfirm__body > .n-popconfirm__icon { flex: none; }
+  .n-popconfirm__panel { max-width: 100%; }
 }

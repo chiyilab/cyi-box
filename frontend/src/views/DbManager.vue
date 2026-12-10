@@ -10,7 +10,7 @@ import {
   AddOutline, CubeOutline, DownloadOutline,
   PlayOutline, RefreshOutline, GridOutline,
   TrashOutline, PencilOutline, EyeOutline, FlashOutline,
-  CloudUploadOutline
+  CloudUploadOutline, CloseOutline
 } from '@vicons/ionicons5'
 import { EditorView, basicSetup } from 'codemirror'
 import { sql as sqlLang, MySQL, PostgreSQL, SQLite } from '@codemirror/lang-sql'
@@ -22,6 +22,17 @@ import type dbQueryView from '../api/dbQueryView'
 
 const message = useMessage()
 const dialog = useDialog()
+
+// 手机端：连接/库/表侧栏改为抽屉，按钮「选择连接」唤出
+const mqMobile = window.matchMedia('(max-width: 768px)')
+const isMobile = ref(mqMobile.matches)
+const sideOpen = ref(false)
+function onMqChange(e: MediaQueryListEvent) {
+  isMobile.value = e.matches
+  if (!e.matches) sideOpen.value = false
+}
+mqMobile.addEventListener('change', onMqChange)
+onBeforeUnmount(() => mqMobile.removeEventListener('change', onMqChange))
 
 // ============ 连接树 ============
 interface ConnNode { conn: dbconnView; dbs: string[]; open: boolean; loading: boolean }
@@ -201,6 +212,7 @@ async function runQuery() {
 function browseTable(t: TableRow) {
   setSql(`SELECT * FROM ${t.name} LIMIT 200;`)
   void runQuery()
+  if (isMobile.value) sideOpen.value = false
 }
 
 // ============ 连接编辑 ============
@@ -373,17 +385,22 @@ const engineTag: Record<string, string> = { mysql: '#bae6fd', postgres: '#a7f3d0
 
 <template>
   <div class="dbm-wrap">
-    <!-- 左：连接 → 库 → 表 -->
-    <div class="panel dbm-side">
+    <div v-if="isMobile && sideOpen" class="dbm-mask" @click="sideOpen = false"></div>
+    <!-- 左：连接 → 库 → 表（手机端为抽屉） -->
+    <div class="panel dbm-side" :class="{ open: sideOpen }">
       <div class="dbm-side-head">
         <span style="font-weight:900">连接</span>
         <div style="flex:1"></div>
+        <n-button v-if="isMobile" size="tiny" quaternary @click="sideOpen = false">
+          <template #icon><n-icon :size="14"><CloseOutline /></n-icon></template>
+        </n-button>
         <n-button size="tiny" type="primary" @click="openConnCreate">
           <template #icon><n-icon><AddOutline /></n-icon></template>
         </n-button>
       </div>
-      <n-empty v-if="!conns.length" description="还没有连接" size="small" style="padding:30px 0" />
-      <div v-for="node in conns" :key="node.conn.id" class="conn-node">
+      <div class="conn-scroll">
+        <n-empty v-if="!conns.length" description="还没有连接" size="small" style="padding:30px 0" />
+        <div v-for="node in conns" :key="node.conn.id" class="conn-node">
         <div class="conn-row" :class="{ active: curConn?.id === node.conn.id }" @click="toggleConn(node)">
           <span class="engine-dot" :style="{ background: engineTag[node.conn.engine] || '#ddd' }"></span>
           <span class="conn-name">{{ node.conn.name }}</span>
@@ -400,12 +417,13 @@ const engineTag: Record<string, string> = { mysql: '#bae6fd', postgres: '#a7f3d0
             </n-button>
           </span>
         </div>
-        <div v-if="node.open" class="conn-dbs">
-          <div v-if="node.loading" style="padding:4px 12px;color:var(--cb-ink-2);font-size:12px">加载中…</div>
-          <div v-for="db in node.dbs" :key="db" class="db-row"
-            :class="{ active: curConn?.id === node.conn.id && curDb === db }"
-            @click="pickDb(node.conn, db)">
-            <n-icon :size="13"><CubeOutline /></n-icon>{{ db }}
+          <div v-if="node.open" class="conn-dbs">
+            <div v-if="node.loading" style="padding:4px 12px;color:var(--cb-ink-2);font-size:12px">加载中…</div>
+            <div v-for="db in node.dbs" :key="db" class="db-row"
+              :class="{ active: curConn?.id === node.conn.id && curDb === db }"
+              @click="pickDb(node.conn, db)">
+              <n-icon :size="13"><CubeOutline /></n-icon>{{ db }}
+            </div>
           </div>
         </div>
       </div>
@@ -441,7 +459,13 @@ const engineTag: Record<string, string> = { mysql: '#bae6fd', postgres: '#a7f3d0
     <!-- 右：编辑器 + 结果 -->
     <div class="dbm-main">
       <div class="panel dbm-toolbar">
-        <n-tag size="small" :bordered="true" style="font-weight:700">
+        <n-button v-if="isMobile" size="small" class="dbm-pick" @click="sideOpen = true">
+          <template #icon><n-icon :size="14"><CubeOutline /></n-icon></template>
+          <span class="dbm-pick-text">
+            {{ curConn ? `${curConn.name}${curDb ? ' · ' + curDb : ''}` : '选择连接' }}
+          </span>
+        </n-button>
+        <n-tag v-else size="small" :bordered="true" style="font-weight:700">
           {{ curConn ? `${curConn.name} · ${curDb || curConn.database || '默认库'}` : '未选择连接' }}
         </n-tag>
         <div style="flex:1"></div>
@@ -477,7 +501,8 @@ const engineTag: Record<string, string> = { mysql: '#bae6fd', postgres: '#a7f3d0
           </template>
         </div>
         <n-data-table v-if="result.isSelect" :columns="resultColumns" :data="resultRows"
-          size="small" :bordered="false" :single-line="false" :max-height="420" />
+          size="small" :bordered="false" :single-line="false" :max-height="420"
+          :scroll-x="Math.max(640, resultColumns.length * 140)" />
       </div>
       <div v-else class="panel dbm-hint">
         <n-empty description="写 SQL 后 Ctrl+Enter 执行；双击左边表名快速 SELECT" />
@@ -605,4 +630,65 @@ const engineTag: Record<string, string> = { mysql: '#bae6fd', postgres: '#a7f3d0
 .dbm-result { overflow: hidden; }
 .dbm-status { padding: 9px 14px; font-size: 12px; font-weight: 700; color: var(--cb-ink-2); border-bottom: 2px solid var(--cb-ink); }
 .dbm-hint { padding: 40px; }
+
+/* ============ 手机端：侧栏抽屉 + 工具栏换行 ============ */
+@media (max-width: 768px) {
+  .dbm-wrap { flex-direction: column; }
+  .dbm-mask {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(26, 26, 26, 0.35);
+  }
+  .dbm-side {
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 70;
+    width: 86vw; max-width: 360px; max-height: none;
+    border-radius: 0 14px 14px 0;
+    transform: translateX(-104%);
+    transition: transform 0.2s ease;
+    box-shadow: 6px 0 0 rgba(26, 26, 26, 0.12);
+  }
+  .dbm-side.open { transform: translateX(0); }
+  /* 抽屉内容按列分配高度：连接区可滚动，表列表撑满剩余空间 */
+  .dbm-side { display: flex; flex-direction: column; overflow: hidden; }
+  .dbm-side-head { flex: none; }
+  .conn-scroll { flex: 0 1 auto; max-height: 42%; overflow: auto; }
+  .dbm-tables {
+    flex: 1 1 auto; min-height: 0;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .dbm-tables-head, .dbm-tables > .n-input { flex: none; }
+  .dbm-tables :deep(.n-spin) { flex: 1 1 auto; min-height: 0; display: flex; }
+  .dbm-tables :deep(.n-spin-container),
+  .dbm-tables :deep(.n-spin-content) { width: 100%; height: 100%; }
+  .dbm-tables .table-list { height: 100%; max-height: none; overflow: auto; }
+  /* 触屏没有 hover：连接/表行的操作按钮常显 */
+  .conn-ops, .table-ops { opacity: 1; }
+
+  /* 工具栏两行：第一行「选择连接」，第二行「运行 / 导出 / 导入」 */
+  .dbm-toolbar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .dbm-pick { grid-column: 1 / -1; max-width: none; }
+  .dbm-toolbar > div[style] { display: none; }
+  .dbm-toolbar .n-button { width: 100%; }
+  .dbm-pick-text {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .dbm-editor { min-height: 150px; }
+  .dbm-hint { padding: 24px 8px; }
+
+  /* 结果卡片保持原样，只让表格内部横向+纵向滚动 */
+  .dbm-wrap { align-items: stretch; }
+  .dbm-main { min-width: 0; }
+  .dbm-result { max-width: 100%; min-width: 0; padding: 0 !important; }
+  .dbm-result .dbm-status { padding-left: 12px; padding-right: 12px; }
+  /* 去掉表格自带的黑边/圆角，只保留外层结果卡片 */
+  .dbm-result :deep(.n-data-table) {
+    border: none !important;
+    border-radius: 0 !important;
+    background: transparent;
+  }
+}
 </style>

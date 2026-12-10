@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import {
   NButton, NIcon, NInput, NSelect, NTag, NEmpty, NModal, NDrawer, NDrawerContent,
-  NPopconfirm, NSpin, useMessage
+  NSpin, useMessage
 } from 'naive-ui'
 import {
   BulbOutline, AddOutline, TrashOutline, CopyOutline, SearchOutline,
@@ -11,6 +11,7 @@ import {
 import MarkdownIt from 'markdown-it'
 import { client } from '../lib/api'
 import { copyText } from '../lib/kit'
+import ConfirmPop from '../components/ConfirmPop.vue'
 import type memoryMetaView from '../api/memoryMetaView'
 import type memoryProjectView from '../api/memoryProjectView'
 import type memoryView from '../api/memoryView'
@@ -271,14 +272,16 @@ onMounted(() => {
               </span>
               <span class="dim">{{ fmtTime(m.updatedAt) }}</span>
               <span class="mem-ops">
-                <n-popconfirm @positive-click="remove(m)">
+                <ConfirmPop
+                  :text="'删除记忆 ' + m.key + '？'" title="删除记忆" positive-text="删除"
+                  @confirm="remove(m)"
+                >
                   <template #trigger>
                     <n-button size="tiny" quaternary @click.stop>
                       <template #icon><n-icon><TrashOutline /></n-icon></template>
                     </n-button>
                   </template>
-                  删除记忆 {{ m.key }}？
-                </n-popconfirm>
+                </ConfirmPop>
               </span>
             </div>
           </div>
@@ -298,7 +301,7 @@ onMounted(() => {
     </div>
 
     <!-- 新建项目弹窗 -->
-    <n-modal v-model:show="projVisible" preset="card" title="新建项目" style="width: 400px">
+    <n-modal v-model:show="projVisible" preset="card" title="新建项目" style="width: min(400px, 92vw)">
       <div class="fld">
         <label>项目名 · 会同时生成 项目名/overview 记忆</label>
         <n-input v-model:value="projName" placeholder="如 vivid" autofocus @keyup.enter="createProject" />
@@ -312,7 +315,7 @@ onMounted(() => {
     </n-modal>
 
     <!-- 预览弹窗 -->
-    <n-modal v-model:show="viewVisible" preset="card" style="width: 680px" :bordered="false">
+    <n-modal v-model:show="viewVisible" preset="card" style="width: min(680px, 94vw)" :bordered="false">
       <template #header>
         <span class="mono" style="font-size:14px">{{ viewing?.key }}</span>
       </template>
@@ -326,14 +329,13 @@ onMounted(() => {
       </div>
       <template #footer>
         <div v-if="viewing" style="display:flex;justify-content:space-between;align-items:center">
-          <n-popconfirm @positive-click="remove(viewing)">
+          <ConfirmPop text="删除该记忆？" title="删除记忆" positive-text="删除" @confirm="remove(viewing)">
             <template #trigger>
               <n-button size="small" quaternary type="error">
                 <template #icon><n-icon><TrashOutline /></n-icon></template>删除
               </n-button>
             </template>
-            删除该记忆？
-          </n-popconfirm>
+          </ConfirmPop>
           <div style="display:flex;gap:8px">
             <n-button size="small" @click="copyText(viewing.url).then(() => message.success('签名链接已复制'))">
               <template #icon><n-icon><CopyOutline /></n-icon></template>阅读链接
@@ -384,7 +386,7 @@ onMounted(() => {
     </n-drawer>
 
     <!-- MCP 接入弹窗 -->
-    <n-modal v-model:show="mcpVisible" preset="card" title="接入 MCP · agent-memory" style="width: 560px">
+    <n-modal v-model:show="mcpVisible" preset="card" title="接入 MCP · agent-memory" style="width: min(560px, 94vw)">
       <div v-if="mcpInfo">
         <div class="fld">
           <label>端点</label>
@@ -411,14 +413,16 @@ onMounted(() => {
       </div>
       <template #footer>
         <div v-if="mcpInfo" style="display:flex;justify-content:space-between;align-items:center">
-          <n-popconfirm @positive-click="resetToken">
+          <ConfirmPop
+            text="重置后旧令牌即刻失效，所有客户端要换配置。继续？"
+            title="重置 MCP 令牌" positive-text="重置" @confirm="resetToken"
+          >
             <template #trigger>
               <n-button size="small" secondary type="warning" :loading="mcpBusy">
                 <template #icon><n-icon><RefreshOutline /></n-icon></template>重置令牌
               </n-button>
             </template>
-            重置后旧令牌即刻失效，所有客户端要换配置。继续？
-          </n-popconfirm>
+          </ConfirmPop>
           <n-button @click="mcpVisible = false">关闭</n-button>
         </div>
       </template>
@@ -501,4 +505,31 @@ onMounted(() => {
   display: flex; flex-direction: column; gap: 6px;
 }
 @media (max-width: 900px) { .mem-layout { grid-template-columns: 1fr; } }
+
+/* 移动端：统计 2 列、工具栏换行、记忆列表三行卡片 */
+@media (max-width: 768px) {
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel-title { flex-wrap: wrap; }
+  .panel-title :deep(.n-select) { width: 100% !important; }
+  /* 搜索框占第一行（末尾留搜索按钮），接入 MCP / 新建项目第二行等宽 */
+  .bar-right { margin-left: 0; width: 100%; flex-wrap: wrap; gap: 6px; }
+  .bar-right > .n-input { width: auto !important; flex: 1 1 calc(100% - 54px); min-width: 0; }
+  .bar-right > .n-button:nth-of-type(1) { flex: 0 0 40px; }
+  .bar-right > .n-button:nth-of-type(2),
+  .bar-right > .n-button:nth-of-type(3) { flex: 1 1 0; width: auto; }
+
+  .mem-head { display: none; }
+  .mem-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "key  ops"
+      "meta time";
+    gap: 6px 10px;
+    padding: 10px 6px;
+  }
+  .mem-row > :nth-child(1) { grid-area: key; }
+  .mem-row > :nth-child(2) { grid-area: meta; }
+  .mem-row > :nth-child(3) { grid-area: time; justify-self: end; font-size: 11px; white-space: nowrap; }
+  .mem-row > :nth-child(4) { grid-area: ops; justify-self: end; }
+}
 </style>

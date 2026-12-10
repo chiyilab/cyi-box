@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { NButton, NIcon, NEmpty, useDialog, useMessage } from 'naive-ui'
-import { LinkOutline, CopyOutline, TrashOutline, DownloadOutline } from '@vicons/ionicons5'
+import { LinkOutline, CopyOutline, TrashOutline, DownloadOutline, RefreshOutline } from '@vicons/ionicons5'
 import { client } from '../lib/api'
 import { copyText } from '../lib/kit'
 import type shareView from '../api/shareView'
@@ -9,10 +9,17 @@ import type shareView from '../api/shareView'
 const message = useMessage()
 const dialog = useDialog()
 const shares = ref<shareView[]>([])
+const refreshing = ref(false)
 
 async function refresh() {
-  const r = await client.diskSvc.listShares()
-  if (r.status === 0) shares.value = r.data ?? []
+  refreshing.value = true
+  try {
+    const r = await client.diskSvc.listShares()
+    if (r.status === 0) shares.value = r.data ?? []
+    else message.error(r.msg || '刷新失败')
+  } finally {
+    refreshing.value = false
+  }
 }
 onMounted(() => void refresh())
 
@@ -57,7 +64,14 @@ function removeShare(s: shareView) {
 <template>
   <div class="panel shares-panel">
     <div class="panel-title">
-      分享链接 <span class="hint">{{ shares.length }} 条 · 在「网盘」页点文件行的分享生成</span>
+      分享链接
+      <button
+        type="button" class="refresh-btn" title="刷新列表" aria-label="刷新列表"
+        :disabled="refreshing" @click="refresh"
+      >
+        <n-icon :size="15" :class="{ spin: refreshing }"><RefreshOutline /></n-icon>
+      </button>
+      <span class="hint">{{ shares.length }} 条 · 在「网盘」页点文件行的分享生成</span>
     </div>
     <div v-if="shares.length" class="share-list">
       <div v-for="s in shares" :key="s.id" class="share-row" :class="{ dead: s.expired }">
@@ -66,14 +80,16 @@ function removeShare(s: shareView) {
           <div class="file-name">{{ s.fileName }}</div>
           <div class="share-url mono">{{ shareLink(s.code) }}</div>
         </div>
-        <span class="share-badge" :style="{ background: shareState(s).color }">{{ shareState(s).text }}</span>
-        <span class="share-dl"><n-icon style="vertical-align:-2px"><DownloadOutline /></n-icon> {{ s.downloads }}</span>
-        <n-button size="small" @click="copyShare(s)">
-          <template #icon><n-icon><CopyOutline /></n-icon></template>复制
-        </n-button>
-        <n-button size="small" quaternary @click="removeShare(s)">
-          <template #icon><n-icon><TrashOutline /></n-icon></template>
-        </n-button>
+        <div class="share-acts">
+          <span class="share-badge" :style="{ background: shareState(s).color }">{{ shareState(s).text }}</span>
+          <span class="share-dl"><n-icon style="vertical-align:-2px"><DownloadOutline /></n-icon> {{ s.downloads }}</span>
+          <n-button size="small" @click="copyShare(s)">
+            <template #icon><n-icon><CopyOutline /></n-icon></template>复制
+          </n-button>
+          <n-button size="small" quaternary @click="removeShare(s)">
+            <template #icon><n-icon><TrashOutline /></n-icon></template>
+          </n-button>
+        </div>
       </div>
     </div>
     <n-empty v-else description="还没有分享链接，去「网盘」页点文件行的「分享」生成" style="padding:60px 0" />
@@ -105,4 +121,41 @@ function removeShare(s: shareView) {
   font-size: 12px; font-weight: 800; flex: none;
 }
 .share-dl { font-size: 12px; font-weight: 700; color: var(--cb-ink-2); flex: none; min-width: 40px; }
+.share-acts { display: flex; align-items: center; gap: 12px; flex: none; }
+
+.refresh-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; padding: 0; border: none; border-radius: 6px;
+  background: transparent; color: var(--cb-ink-2); cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.refresh-btn:hover:not(:disabled) { background: rgba(26, 26, 26, 0.07); color: var(--cb-ink); }
+.refresh-btn:active:not(:disabled) { background: rgba(26, 26, 26, 0.13); }
+.refresh-btn:disabled { cursor: default; opacity: 0.6; }
+.spin { animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* 移动端：文件名第一行、链接第二行、状态/下载数/按钮第三行 */
+@media (max-width: 768px) {
+  .shares-panel { height: auto; min-height: 0; }
+  .share-row {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    grid-template-areas:
+      "ic meta"
+      "acts acts";
+    align-items: center;
+    gap: 8px 10px;
+    padding: 10px 12px;
+  }
+  .share-ic { grid-area: ic; }
+  .share-meta { grid-area: meta; }
+  .share-acts {
+    grid-area: acts;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1.5px dashed rgba(26, 26, 26, 0.15);
+  }
+  .share-acts .n-button:first-of-type { margin-left: auto; }
+}
 </style>

@@ -15,6 +15,12 @@ import type vaultItemView from '../api/vaultItemView'
 const message = useMessage()
 const dialog = useDialog()
 
+// 小屏：宽表格换成卡片列表
+const mqMobile = window.matchMedia('(max-width: 768px)')
+const isMobile = ref(mqMobile.matches)
+function onMqChange(e: MediaQueryListEvent) { isMobile.value = e.matches }
+mqMobile.addEventListener('change', onMqChange)
+
 const loading = ref(false)
 const rows = ref<vaultItemView[]>([])
 const keyword = ref('')
@@ -99,7 +105,10 @@ onMounted(() => {
     }
   }, 1000)
 })
-onBeforeUnmount(() => { if (tick) clearInterval(tick) })
+onBeforeUnmount(() => {
+  if (tick) clearInterval(tick)
+  mqMobile.removeEventListener('change', onMqChange)
+})
 
 // ---- 编辑/新建 ----
 const editVisible = ref(false)
@@ -261,18 +270,76 @@ const columns: DataTableColumns<vaultItemView> = [
 
 <template>
   <n-card :bordered="false" style="border-radius: 16px">
-    <div style="display:flex;gap:12px;margin-bottom:16px;align-items:center">
-      <n-input v-model:value="keyword" placeholder="搜索标题 / 用户名 / 网址" clearable style="width: 280px">
+    <div class="vault-bar">
+      <n-input v-model:value="keyword" class="vault-search" placeholder="搜索标题 / 用户名 / 网址" clearable>
         <template #prefix><n-icon><KeyOutline /></n-icon></template>
       </n-input>
-      <div style="flex:1"></div>
-      <n-button type="primary" @click="openCreate">新建条目</n-button>
+      <div class="vault-bar-gap"></div>
+      <n-button type="primary" class="vault-new" @click="openCreate">新建条目</n-button>
     </div>
 
-    <n-data-table :columns="columns" :data="filtered" :loading="loading" />
+    <n-data-table v-if="!isMobile" :columns="columns" :data="filtered" :loading="loading" />
+
+    <div v-else class="vault-list">
+      <div v-for="row in filtered" :key="row.id" class="vault-item">
+        <div class="vi-head">
+          <div class="vi-title">
+            {{ row.title }}
+            <span v-if="row.url" class="vi-url">{{ row.url }}</span>
+          </div>
+          <div class="vi-ops">
+            <n-button size="tiny" quaternary @click="openEdit(row)">
+              <template #icon><n-icon :size="14"><PencilOutline /></n-icon></template>
+            </n-button>
+            <n-button size="tiny" quaternary type="error" @click="remove(row)">
+              <template #icon><n-icon :size="14"><TrashOutline /></n-icon></template>
+            </n-button>
+          </div>
+        </div>
+
+        <div class="vi-line">
+          <span class="vi-lb">用户名</span>
+          <span class="vi-val mono">{{ row.username || '—' }}</span>
+          <n-button v-if="row.username" size="tiny" quaternary @click="copyText(row.username!, '用户名')">
+            <template #icon><n-icon :size="13"><CopyOutline /></n-icon></template>
+          </n-button>
+        </div>
+
+        <div class="vi-line">
+          <span class="vi-lb">密码</span>
+          <code class="vi-val mono">{{ row.hasPassword ? (revealed[row.id] || '••••••••') : '—' }}</code>
+          <template v-if="row.hasPassword">
+            <n-button size="tiny" quaternary @click="toggleReveal(row.id)">
+              <template #icon><n-icon :size="13"><component :is="revealed[row.id] ? EyeOffOutline : EyeOutline" /></n-icon></template>
+            </n-button>
+            <n-button v-if="revealed[row.id]" size="tiny" quaternary @click="copyText(revealed[row.id])">
+              <template #icon><n-icon :size="13"><CopyOutline /></n-icon></template>
+            </n-button>
+          </template>
+        </div>
+
+        <div v-if="row.hasTotp" class="vi-line">
+          <span class="vi-lb">2FA</span>
+          <span v-if="totps[row.id]" class="totp-chip" :class="{ 'totp-low': totps[row.id].left <= 5 }">
+            <span class="totp-fill" :key="totps[row.id].deadline" :style="`animation-duration:${totps[row.id].duration}s`"></span>
+            <code class="totp-code">{{ totps[row.id].code.slice(0, 3) }} {{ totps[row.id].code.slice(3) }}</code>
+          </span>
+          <span v-else class="vi-val dim">加载中…</span>
+          <n-button v-if="totps[row.id]" size="tiny" quaternary @click="copyText(totps[row.id].code, '验证码')">
+            <template #icon><n-icon :size="13"><CopyOutline /></n-icon></template>
+          </n-button>
+        </div>
+
+        <div v-if="row.note" class="vi-line">
+          <span class="vi-lb">备注</span>
+          <span class="vi-val vi-note">{{ row.note }}</span>
+        </div>
+      </div>
+      <div v-if="!filtered.length && !loading" class="vi-empty">还没有条目，点「新建条目」添加</div>
+    </div>
   </n-card>
 
-  <n-modal v-model:show="editVisible" preset="card" :title="editing.id === null ? '新建条目' : '编辑条目'" style="width: 480px">
+  <n-modal v-model:show="editVisible" preset="card" :title="editing.id === null ? '新建条目' : '编辑条目'" style="width: min(480px, 94vw)">
     <n-form label-placement="top">
       <n-form-item label="标题">
         <n-input v-model:value="editing.title" placeholder="如：GitHub / 服务器 root" />
@@ -309,3 +376,38 @@ const columns: DataTableColumns<vaultItemView> = [
     </template>
   </n-modal>
 </template>
+
+<style scoped>
+.vault-bar { display: flex; gap: 12px; margin-bottom: 16px; align-items: center; }
+.vault-search { width: 280px; }
+.vault-bar-gap { flex: 1; }
+
+/* 小屏：工具栏换行 + 卡片列表 */
+@media (max-width: 768px) {
+  .vault-bar { flex-wrap: wrap; gap: 8px; }
+  .vault-search { flex: 1 1 calc(100% - 104px); width: auto; min-width: 0; }
+  .vault-bar-gap { display: none; }
+  .vault-new { flex: 1 1 0; }
+
+  .vault-list { display: flex; flex-direction: column; gap: 10px; }
+  .vault-item {
+    border: 2px solid var(--cb-ink); border-radius: 12px;
+    padding: 10px 12px; background: #fff;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .vi-head { display: flex; align-items: flex-start; gap: 8px; }
+  .vi-title { flex: 1; min-width: 0; font-weight: 800; font-size: 14px; }
+  .vi-url {
+    display: block; font-size: 11px; font-weight: 500; color: var(--cb-ink-3);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px;
+  }
+  .vi-ops { display: flex; gap: 2px; flex: none; }
+  .vi-line { display: flex; align-items: center; gap: 8px; font-size: 12.5px; min-width: 0; }
+  .vi-lb { width: 46px; flex: none; font-size: 11px; font-weight: 800; color: var(--cb-ink-3); }
+  .vi-val { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vi-note { white-space: normal; word-break: break-all; font-size: 12px; color: var(--cb-ink-2); }
+  .vi-empty { text-align: center; padding: 40px 0; color: var(--cb-ink-3); font-size: 13px; }
+}
+.mono { font-family: Consolas, monospace; }
+.dim { color: var(--cb-ink-3); font-weight: 500; }
+</style>

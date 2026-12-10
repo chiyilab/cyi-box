@@ -2,13 +2,14 @@
 import { onActivated, onMounted, ref } from 'vue'
 import {
   NButton, NIcon, NInput, NInputNumber, NSelect, NEmpty, NModal, NForm, NFormItem,
-  NTag, NPopconfirm, useMessage
+  NTag, useMessage
 } from 'naive-ui'
 import {
   KeyOutline, AddOutline, TrashOutline, CopyOutline, SearchOutline
 } from '@vicons/ionicons5'
 import { client } from '../lib/api'
 import { copyText } from '../lib/kit'
+import ConfirmPop from '../components/ConfirmPop.vue'
 import type licenseCardView from '../api/licenseCardView'
 import type licenseAppView from '../api/licenseAppView'
 
@@ -154,12 +155,11 @@ function fmtHours(h: number): string {
           <span class="dim">{{ c.activatedAt ? (c.expiresAt ? fmtTime(c.expiresAt) : '永久') : '—' }}</span>
           <span class="dim">{{ fmtTime(c.activatedAt) }}</span>
           <span class="dim">{{ fmtTime(c.createdAt) }}</span>
-          <n-popconfirm @positive-click="remove(c)">
+          <ConfirmPop text="删除该卡密？" title="删除卡密" positive-text="删除" @confirm="remove(c)">
             <template #trigger>
               <n-button size="tiny" quaternary><template #icon><n-icon><TrashOutline /></n-icon></template></n-button>
             </template>
-            删除该卡密？
-          </n-popconfirm>
+          </ConfirmPop>
         </div>
       </div>
       <n-empty v-else description="还没有卡密，点右上角生成" style="padding:60px 0" />
@@ -247,4 +247,53 @@ function fmtHours(h: number): string {
   border-radius: 8px; padding: 10px; font-size: 12.5px; margin: 0; line-height: 1.9;
 }
 @media (max-width: 900px) { .stat-grid { grid-template-columns: 1fr 1fr; } .lic-head { display: none; } }
+
+/* 移动端：搜索/查询/生成卡密整体折到第二行，压缩输入框宽度避免按钮出界 */
+@media (max-width: 768px) {
+  .bar-right { margin-left: 0; width: 100%; }
+  .bar-right > .n-input { width: auto !important; flex: 1 1 auto; min-width: 0; }
+  .bar-right .n-button { flex: none; }
+
+  /* 卡密列表改为卡片：卡密+状态 / 时长+域名+删除 / 到期+激活 / 创建 */
+  .lic-table { gap: 8px; }
+  .lic-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas:
+      "card    card      st"
+      "hours   domain    del"
+      "expires activated activated"
+      "created created   created";
+    align-items: center;
+    row-gap: 6px; column-gap: 10px;
+    padding: 10px 12px;
+    font-size: 12px;
+    border: 2px solid var(--cb-ink);
+    border-radius: 10px;
+    background: #fff;
+  }
+  .lic-row > :nth-child(1) {
+    grid-area: card; font-size: 12.5px; font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .lic-row > :nth-child(2) { grid-area: hours; }
+  .lic-row > :nth-child(3) { grid-area: st; justify-self: end; }
+  .lic-row > :nth-child(4) {
+    grid-area: domain; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .lic-row > :nth-child(5) { grid-area: expires; }
+  .lic-row > :nth-child(6) { grid-area: activated; }
+  .lic-row > :nth-child(7) { grid-area: created; }
+  .lic-row > :nth-child(8) { grid-area: del; justify-self: end; }
+  .lic-row > :nth-child(n+5) { font-size: 11px; white-space: nowrap; }
+  .lic-row > :nth-child(2)::before { content: "时长 "; }
+  .lic-row > :nth-child(4)::before { content: "域名 "; }
+  .lic-row > :nth-child(5)::before { content: "到期 "; }
+  .lic-row > :nth-child(6)::before { content: "激活 "; }
+  .lic-row > :nth-child(7)::before { content: "创建 "; }
+  .lic-row > :nth-child(2)::before,
+  .lic-row > :nth-child(4)::before,
+  .lic-row > :nth-child(n+5)::before { color: var(--cb-ink-3); font-weight: 600; }
+}
 </style>
