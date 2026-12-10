@@ -391,8 +391,9 @@ body {
   padding: 12px 14px;
   border-top: var(--cb-border);
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
 }
 .sider-user {
   display: flex;
